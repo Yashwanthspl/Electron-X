@@ -1,0 +1,15 @@
+import express from 'express';
+import { createPaste, getPaste, deletePaste } from '../controllers/pasteController.js';
+
+const router = express.Router();
+
+// POST /api/paste — Create a new paste
+router.post('/', createPaste);
+
+// GET /api/paste/:slug — Retrieve a paste
+router.get('/:slug', getPaste);
+
+// DELETE /api/paste/:slug — Delete a paste
+router.delete('/:slug', deletePaste);
+
+export default router;
