@@ -9,21 +9,25 @@ const fileSchema = new mongoose.Schema({
   },
   cloudinaryUrl: {
     type: String,
-    required: true,
+    default: '',
   },
   publicId: {
     type: String,
-    required: true,
+    default: '',
   },
   originalName: {
     type: String,
-    required: true,
+    default: '',
   },
   mimeType: {
     type: String,
   },
   fileSize: {
     type: Number,
+  },
+  password: {
+    type: String,
+    default: null,
   },
   createdAt: {
     type: Date,

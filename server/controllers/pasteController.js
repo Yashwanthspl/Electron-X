@@ -1,6 +1,5 @@
 import Paste from '../models/Paste.js';
 import bcrypt from 'bcryptjs';
-import { nanoid } from 'nanoid';
 import validator from 'validator';
 
 /**
@@ -25,23 +24,32 @@ const getExpiresAt = (expiry) => {
 
 /**
  * POST /api/paste
- * Create a new text paste.
+ * Create a new paste with a user-chosen username (slug).
+ * Does NOT require content yet — content can be added via PUT.
  */
 export const createPaste = async (req, res) => {
   try {
-    const { content, language, expiry, burnAfterRead, password } = req.body;
+    const { username, password, expiry, burnAfterRead } = req.body;
 
-    // Validate content
-    if (!content || !content.trim()) {
-      return res.status(400).json({ error: 'Content is required and must not be empty.' });
+    // Validate username
+    if (!username || !username.trim()) {
+      return res.status(400).json({ error: 'Username is required.' });
     }
 
-    if (content.length > 500000) {
-      return res.status(400).json({ error: 'Content exceeds maximum length of 500,000 characters.' });
+    const slug = username.trim().toLowerCase();
+
+    // Only allow alphanumeric, hyphens, underscores (3-30 chars)
+    if (!/^[a-z0-9_-]{3,30}$/.test(slug)) {
+      return res.status(400).json({
+        error: 'Username must be 3-30 characters and can only contain letters, numbers, hyphens, and underscores.',
+      });
     }
 
-    // Generate unique 8-character slug
-    const slug = nanoid(8);
+    // Check if username is already taken
+    const existing = await Paste.findOne({ slug });
+    if (existing) {
+      return res.status(409).json({ error: 'Username is already taken. Choose a different one.' });
+    }
 
     // Calculate expiry
     const expiresAt = getExpiresAt(expiry);
@@ -53,11 +61,11 @@ export const createPaste = async (req, res) => {
       hashedPassword = await bcrypt.hash(password, saltRounds);
     }
 
-    // Save to MongoDB
+    // Create paste (content starts empty, user will fill it in the editor)
     const paste = await Paste.create({
       slug,
-      content,
-      language: language || 'plaintext',
+      content: '',
+      language: 'plaintext',
       expiresAt,
       burnAfterRead: burnAfterRead || false,
       password: hashedPassword,
@@ -65,11 +73,52 @@ export const createPaste = async (req, res) => {
 
     return res.status(201).json({
       slug: paste.slug,
-      shareUrl: `/paste/${paste.slug}`,
+      message: 'Paste created. You can now add content.',
     });
   } catch (error) {
     console.error('Create paste error:', error.message);
     return res.status(500).json({ error: 'Failed to create paste.' });
+  }
+};
+
+/**
+ * PUT /api/paste/:slug
+ * Update paste content (used by the creator to save text).
+ */
+export const updatePaste = async (req, res) => {
+  try {
+    const { slug } = req.params;
+    const { content, language } = req.body;
+
+    if (content === undefined || content === null) {
+      return res.status(400).json({ error: 'Content is required.' });
+    }
+
+    if (content.length > 500000) {
+      return res.status(400).json({ error: 'Content exceeds maximum length of 500,000 characters.' });
+    }
+
+    const paste = await Paste.findOne({ slug });
+
+    if (!paste) {
+      return res.status(404).json({ error: 'Paste not found.' });
+    }
+
+    if (paste.burned) {
+      return res.status(410).json({ error: 'This paste has been burned.' });
+    }
+
+    paste.content = content;
+    if (language) paste.language = language;
+    await paste.save();
+
+    return res.status(200).json({
+      slug: paste.slug,
+      message: 'Paste updated successfully.',
+    });
+  } catch (error) {
+    console.error('Update paste error:', error.message);
+    return res.status(500).json({ error: 'Failed to update paste.' });
   }
 };
 

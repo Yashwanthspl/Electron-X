@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+/* Global dark background and text */
+body {
+  @apply bg-gray-950 text-gray-100;
+}
+
+/* JetBrains Mono for code elements */
+textarea,
+pre,
+code {
+  font-family: 'JetBrains Mono', monospace;
+}
