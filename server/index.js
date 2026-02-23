@@ -15,9 +15,6 @@ dotenv.config();
 // Configure Cloudinary (must be after dotenv.config)
 configureCloudinary();
 
-// Connect to MongoDB
-connectDB();
-
 // Verify Cloudinary connection
 cloudinary.api.ping()
   .then(() => console.log('✅ Cloudinary connected'))
@@ -84,6 +81,10 @@ app.use((err, req, res, next) => {
 });
 
 // Start server
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-});
+const startServer = async () => {
+  await connectDB();
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+  });
+};
+startServer();
