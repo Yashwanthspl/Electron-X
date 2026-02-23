@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import mongoose from 'mongoose';
 import connectDB from './utils/db.js';
 import cloudinary, { configureCloudinary } from './utils/cloudinary.js';
 import pasteRoutes from './routes/paste.js';
@@ -62,7 +63,14 @@ app.use('/api', limiter);
 
 // Health check route
 app.get('/', (req, res) => {
-  res.json({ status: 'ok', message: 'NoLogin Clone API is running' });
+  res.json({
+    status: 'ok',
+    message: 'NoLogin Clone API is running',
+    mongoState: mongoose.connection.readyState,
+    // 0=disconnected, 1=connected, 2=connecting, 3=disconnecting
+    hasMongo: !!process.env.MONGO_URI,
+    hasCloudinary: !!process.env.CLOUDINARY_CLOUD_NAME,
+  });
 });
 
 // API routes
