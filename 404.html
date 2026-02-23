@@ -4,9 +4,8 @@
   <meta charset="UTF-8" />
   <title>Redirecting…</title>
   <script>
-    // Single-page app redirect for GitHub Pages
-    // Converts the path into a query string so index.html can restore it
-    var pathSegmentsToKeep = 1; // '/Electron-X' is 1 segment
+    // SPA redirect for GitHub Pages
+    var pathSegmentsToKeep = 1;
     var l = window.location;
     l.replace(
       l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
