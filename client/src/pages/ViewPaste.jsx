@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import CopyButton from '../components/CopyButton';
@@ -74,12 +75,12 @@ export default function ViewPaste() {
             <h1 className="text-3xl font-bold text-white mb-1">NoLogin</h1>
             <p className="text-gray-500 text-sm">View a shared paste</p>
           </div>
-          <a
-            href="/"
+          <Link
+            to="/"
             className="text-sm text-gray-500 hover:text-white transition-colors"
           >
             ← Create a Paste
-          </a>
+          </Link>
         </div>
 
         {/* Error */}

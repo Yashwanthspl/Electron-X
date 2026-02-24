@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import CopyButton from '../components/CopyButton';
@@ -240,12 +241,12 @@ export default function HomePage() {
             </div>
 
             {/* Link to view page */}
-            <a
-              href="/view"
+            <Link
+              to="/view"
               className="block w-full text-center py-3 rounded-xl text-base font-semibold bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white transition-all"
             >
               View a Paste by Username
-            </a>
+            </Link>
           </div>
         )}
 
