@@ -245,3 +245,42 @@ export const deletePaste = async (req, res) => {
     return res.status(500).json({ error: 'Failed to delete paste.' });
   }
 };
+
+/**
+ * GET /api/paste/:slug/raw
+ * Return paste content as plain text.
+ */
+export const getRawPaste = async (req, res) => {
+  try {
+    const slug = sanitizeSlug(req.params.slug);
+    if (!slug) {
+      return res.status(400).send('Invalid slug format.');
+    }
+
+    const paste = await Paste.findOne({ slug });
+
+    if (!paste) {
+      return res.status(404).send('Paste not found.');
+    }
+
+    if (paste.burned) {
+      return res.status(410).send('This paste has been burned after reading.');
+    }
+
+    if (paste.expiresAt && paste.expiresAt < new Date()) {
+      await Paste.deleteOne({ slug });
+      return res.status(410).send('This paste has expired.');
+    }
+
+    // Password-protected pastes cannot be viewed raw
+    if (paste.password) {
+      return res.status(401).send('This paste is password protected. Use the web UI to view it.');
+    }
+
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    return res.send(paste.content || '');
+  } catch (error) {
+    console.error('Get raw paste error:', error.message);
+    return res.status(500).send('Failed to retrieve paste.');
+  }
+};

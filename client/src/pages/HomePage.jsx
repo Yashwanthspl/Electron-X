@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { QRCodeCanvas } from 'qrcode.react';
 import CopyButton from '../components/CopyButton';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
@@ -342,6 +343,32 @@ export default function HomePage() {
                     Warning: This is a burn-after-read paste. It will be destroyed after the first view.
                   </p>
                 )}
+
+                {/* QR Code */}
+                <div className="mt-4 pt-4 border-t border-gray-700 flex flex-col items-center gap-3">
+                  <p className="text-xs text-gray-500">Scan to share</p>
+                  <QRCodeCanvas
+                    id="paste-qr"
+                    value={`${window.location.origin}${import.meta.env.BASE_URL}p/${activeSlug}`}
+                    size={160}
+                    bgColor="#111827"
+                    fgColor="#e5e7eb"
+                    level="M"
+                  />
+                  <button
+                    onClick={() => {
+                      const canvas = document.getElementById('paste-qr');
+                      const url = canvas.toDataURL('image/png');
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `${activeSlug}-qr.png`;
+                      a.click();
+                    }}
+                    className="text-xs text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+                  >
+                    Download QR
+                  </button>
+                </div>
               </div>
             )}
           </div>

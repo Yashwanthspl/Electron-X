@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import Navbar from './components/Navbar';
 import HomePage from './pages/HomePage';
@@ -7,10 +7,14 @@ import UploadPage from './pages/UploadPage';
 import ViewFile from './pages/ViewFile';
 import ViewPastePage from './pages/ViewPastePage';
 import ViewFilePage from './pages/ViewFilePage';
+import RawPastePage from './pages/RawPastePage';
 import AboutPage from './pages/AboutPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 function App() {
+  const location = useLocation();
+  const isRawPage = location.pathname.startsWith('/raw/');
+
   return (
     <>
       <Toaster
@@ -21,7 +25,7 @@ function App() {
           error: { iconTheme: { primary: '#ef4444', secondary: '#f3f4f6' } },
         }}
       />
-      <Navbar />
+      {!isRawPage && <Navbar />}
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/view" element={<ViewPaste />} />
@@ -29,6 +33,7 @@ function App() {
         <Route path="/view-file" element={<ViewFile />} />
         <Route path="/p/:slug" element={<ViewPastePage />} />
         <Route path="/f/:slug" element={<ViewFilePage />} />
+        <Route path="/raw/:slug" element={<RawPastePage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

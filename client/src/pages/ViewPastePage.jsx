@@ -248,7 +248,13 @@ export default function ViewPastePage() {
             </code>
           </pre>
           {paste.content && (
-            <div className="absolute top-3 right-3">
+            <div className="absolute top-3 right-3 flex items-center gap-2">
+              <Link
+                to={`/raw/${paste.slug}`}
+                className="px-3 py-1.5 bg-gray-800 border border-gray-600 rounded-lg text-xs text-gray-400 hover:text-white hover:border-gray-500 transition-colors"
+              >
+                Raw
+              </Link>
               <CopyButton text={paste.content} />
             </div>
           )}

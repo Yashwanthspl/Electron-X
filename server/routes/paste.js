@@ -1,5 +1,5 @@
 import express from 'express';
-import { createPaste, getPaste, updatePaste, deletePaste } from '../controllers/pasteController.js';
+import { createPaste, getPaste, updatePaste, deletePaste, getRawPaste } from '../controllers/pasteController.js';
 
 const router = express.Router();
 
@@ -8,6 +8,9 @@ router.post('/', createPaste);
 
 // PUT /api/paste/:slug — Update paste content
 router.put('/:slug', updatePaste);
+
+// GET /api/paste/:slug/raw — Get raw paste content as plain text
+router.get('/:slug/raw', getRawPaste);
 
 // GET /api/paste/:slug — Retrieve a paste
 router.get('/:slug', getPaste);

@@ -3,6 +3,7 @@ import { useDropzone } from 'react-dropzone';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { QRCodeCanvas } from 'qrcode.react';
 import CopyButton from '../components/CopyButton';
 import formatFileSize from '../utils/formatFileSize';
 
@@ -404,6 +405,32 @@ export default function UploadPage() {
                   Warning: This is a burn-after-read file. It will be destroyed after the first download.
                 </p>
               )}
+
+              {/* QR Code */}
+              <div className="mt-4 pt-4 border-t border-gray-700 flex flex-col items-center gap-3">
+                <p className="text-xs text-gray-500">Scan to share</p>
+                <QRCodeCanvas
+                  id="file-qr"
+                  value={`${window.location.origin}${import.meta.env.BASE_URL}f/${activeSlug}`}
+                  size={160}
+                  bgColor="#111827"
+                  fgColor="#e5e7eb"
+                  level="M"
+                />
+                <button
+                  onClick={() => {
+                    const canvas = document.getElementById('file-qr');
+                    const url = canvas.toDataURL('image/png');
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${activeSlug}-qr.png`;
+                    a.click();
+                  }}
+                  className="text-xs text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+                >
+                  Download QR
+                </button>
+              </div>
             </div>
 
             <button
