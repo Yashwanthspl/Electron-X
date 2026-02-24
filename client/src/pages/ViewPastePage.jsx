@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
+import DOMPurify from 'dompurify';
 import hljs from 'highlight.js';
 import 'highlight.js/styles/github-dark.css';
 import CopyButton from '../components/CopyButton';
@@ -243,7 +244,7 @@ export default function ViewPastePage() {
               ref={codeRef}
               className={`language-${paste.language || 'plaintext'} !bg-transparent`}
             >
-              {paste.content || ''}
+              {DOMPurify.sanitize(paste.content || '')}
             </code>
           </pre>
           {paste.content && (

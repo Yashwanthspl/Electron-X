@@ -2,6 +2,19 @@ import Paste from '../models/Paste.js';
 import bcrypt from 'bcryptjs';
 import validator from 'validator';
 
+const ALLOWED_EXPIRY = ['1h', '1d', '7d', '30d', 'never'];
+const MAX_CONTENT_LENGTH = 500000;
+const SLUG_REGEX = /^[a-z0-9_-]{3,30}$/;
+
+/**
+ * Sanitize and validate slug from params.
+ */
+const sanitizeSlug = (raw) => {
+  if (!raw || typeof raw !== 'string') return null;
+  const slug = raw.trim().toLowerCase();
+  return SLUG_REGEX.test(slug) ? slug : null;
+};
+
 /**
  * Calculate expiresAt date from expiry string.
  */
@@ -36,13 +49,16 @@ export const createPaste = async (req, res) => {
       return res.status(400).json({ error: 'Username is required.' });
     }
 
-    const slug = username.trim().toLowerCase();
-
-    // Only allow alphanumeric, hyphens, underscores (3-30 chars)
-    if (!/^[a-z0-9_-]{3,30}$/.test(slug)) {
+    const slug = sanitizeSlug(username);
+    if (!slug) {
       return res.status(400).json({
         error: 'Username must be 3-30 characters and can only contain letters, numbers, hyphens, and underscores.',
       });
+    }
+
+    // Validate expiry value
+    if (expiry && !ALLOWED_EXPIRY.includes(expiry)) {
+      return res.status(400).json({ error: 'Invalid expiry value.' });
     }
 
     // Check if username is already taken
@@ -52,7 +68,7 @@ export const createPaste = async (req, res) => {
     }
 
     // Calculate expiry
-    const expiresAt = getExpiresAt(expiry);
+    const expiresAt = getExpiresAt(expiry || 'never');
 
     // Hash password if provided
     let hashedPassword = null;
@@ -87,15 +103,27 @@ export const createPaste = async (req, res) => {
  */
 export const updatePaste = async (req, res) => {
   try {
-    const { slug } = req.params;
+    const slug = sanitizeSlug(req.params.slug);
+    if (!slug) {
+      return res.status(400).json({ error: 'Invalid slug format.' });
+    }
+
     const { content, language } = req.body;
 
     if (content === undefined || content === null) {
       return res.status(400).json({ error: 'Content is required.' });
     }
 
-    if (content.length > 500000) {
-      return res.status(400).json({ error: 'Content exceeds maximum length of 500,000 characters.' });
+    if (typeof content !== 'string') {
+      return res.status(400).json({ error: 'Content must be a string.' });
+    }
+
+    if (content.length > MAX_CONTENT_LENGTH) {
+      return res.status(400).json({ error: `Content exceeds maximum length of ${MAX_CONTENT_LENGTH.toLocaleString()} characters.` });
+    }
+
+    if (content.trim().length === 0) {
+      return res.status(400).json({ error: 'Content cannot be empty.' });
     }
 
     const paste = await Paste.findOne({ slug });
@@ -128,7 +156,10 @@ export const updatePaste = async (req, res) => {
  */
 export const getPaste = async (req, res) => {
   try {
-    const { slug } = req.params;
+    const slug = sanitizeSlug(req.params.slug);
+    if (!slug) {
+      return res.status(400).json({ error: 'Invalid slug format.' });
+    }
 
     const paste = await Paste.findOne({ slug });
 
@@ -197,7 +228,10 @@ export const getPaste = async (req, res) => {
  */
 export const deletePaste = async (req, res) => {
   try {
-    const { slug } = req.params;
+    const slug = sanitizeSlug(req.params.slug);
+    if (!slug) {
+      return res.status(400).json({ error: 'Invalid slug format.' });
+    }
 
     const result = await Paste.findOneAndDelete({ slug });
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import DOMPurify from 'dompurify';
 import toast from 'react-hot-toast';
 import CopyButton from '../components/CopyButton';
 
@@ -212,7 +213,7 @@ export default function ViewPaste() {
             {/* Content */}
             <div className="relative">
               <pre className="w-full bg-gray-900 border border-gray-700 rounded-xl p-4 text-gray-100 font-mono text-sm overflow-x-auto whitespace-pre-wrap min-h-[200px]">
-                {paste.content || <span className="text-gray-600 italic">No content yet.</span>}
+                {paste.content ? DOMPurify.sanitize(paste.content) : <span className="text-gray-600 italic">No content yet.</span>}
               </pre>
               {paste.content && (
                 <div className="absolute top-3 right-3">

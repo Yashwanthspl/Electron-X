@@ -2,6 +2,20 @@ import File from '../models/File.js';
 import bcrypt from 'bcryptjs';
 import { uploadToCloudinary, deleteFromCloudinary } from '../utils/cloudinary.js';
 
+const ALLOWED_EXPIRY = ['1h', '1d', '7d', '30d', 'never'];
+const SLUG_REGEX = /^[a-z0-9_-]{3,30}$/;
+const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB
+const BLOCKED_EXTENSIONS = ['.exe', '.bat', '.sh', '.cmd', '.msi', '.ps1', '.php'];
+
+/**
+ * Sanitize and validate slug from params.
+ */
+const sanitizeSlug = (raw) => {
+  if (!raw || typeof raw !== 'string') return null;
+  const slug = raw.trim().toLowerCase();
+  return SLUG_REGEX.test(slug) ? slug : null;
+};
+
 /**
  * Calculate expiresAt date from expiry string.
  */
@@ -36,13 +50,16 @@ export const createFileEntry = async (req, res) => {
       return res.status(400).json({ error: 'Username is required.' });
     }
 
-    const slug = username.trim().toLowerCase();
-
-    // Only allow alphanumeric, hyphens, underscores (3-30 chars)
-    if (!/^[a-z0-9_-]{3,30}$/.test(slug)) {
+    const slug = sanitizeSlug(username);
+    if (!slug) {
       return res.status(400).json({
         error: 'Username must be 3-30 characters and can only contain letters, numbers, hyphens, and underscores.',
       });
+    }
+
+    // Validate expiry value
+    if (expiry && !ALLOWED_EXPIRY.includes(expiry)) {
+      return res.status(400).json({ error: 'Invalid expiry value.' });
     }
 
     // Check if username is already taken
@@ -52,8 +69,7 @@ export const createFileEntry = async (req, res) => {
     }
 
     // Calculate expiry
-    const expiresAt = getExpiresAt(expiry);
-
+    const expiresAt = getExpiresAt(expiry || 'never');
     // Hash password if provided
     let hashedPassword = null;
     if (password && password.trim()) {
@@ -90,11 +106,25 @@ export const createFileEntry = async (req, res) => {
  */
 export const uploadFile = async (req, res) => {
   try {
-    const { slug } = req.params;
+    const slug = sanitizeSlug(req.params.slug);
+    if (!slug) {
+      return res.status(400).json({ error: 'Invalid slug format.' });
+    }
 
     // Validate file exists in request
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded.' });
+    }
+
+    // Server-side file size check
+    if (req.file.size > MAX_FILE_SIZE) {
+      return res.status(400).json({ error: 'File exceeds maximum size of 25 MB.' });
+    }
+
+    // Block dangerous file extensions
+    const ext = '.' + (req.file.originalname.split('.').pop()?.toLowerCase() || '');
+    if (BLOCKED_EXTENSIONS.includes(ext)) {
+      return res.status(400).json({ error: `File type "${ext}" is not allowed for security reasons.` });
     }
 
     const file = await File.findOne({ slug });
@@ -135,7 +165,10 @@ export const uploadFile = async (req, res) => {
  */
 export const getFile = async (req, res) => {
   try {
-    const { slug } = req.params;
+    const slug = sanitizeSlug(req.params.slug);
+    if (!slug) {
+      return res.status(400).json({ error: 'Invalid slug format.' });
+    }
 
     const file = await File.findOne({ slug });
 
@@ -167,6 +200,7 @@ export const getFile = async (req, res) => {
       }
     }
 
+    // Never return password hash
     return res.status(200).json({
       originalName: file.originalName,
       mimeType: file.mimeType,
@@ -191,7 +225,10 @@ export const getFile = async (req, res) => {
  */
 export const downloadFile = async (req, res) => {
   try {
-    const { slug } = req.params;
+    const slug = sanitizeSlug(req.params.slug);
+    if (!slug) {
+      return res.status(400).json({ error: 'Invalid slug format.' });
+    }
 
     const file = await File.findOne({ slug });
 
