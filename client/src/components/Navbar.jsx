@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import quickpasteLogo from '../assets/quickpaste-logo.svg';
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
   const navLinks = [
-    { to: '/', label: 'New Paste' },
-    { to: '/upload', label: 'Upload File' },
+    { to: '/', label: 'New Paste / Upload' },
     { to: '/about', label: 'About' },
   ];
 
@@ -17,8 +17,9 @@ function Navbar() {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-gray-900 border-b border-gray-800">
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
         {/* Logo */}
-        <Link to="/" className="text-xl font-bold text-white" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
-          &lt;NoLogin /&gt;
+        <Link to="/" className="flex items-center gap-2 text-xl font-bold text-white" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+          <img src={quickpasteLogo} alt="QuickPaste" className="w-7 h-7" />
+          QuickPaste
         </Link>
 
         {/* Desktop Links */}

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import quickpasteLogo from '../assets/quickpaste-logo.svg';
 import axios from 'axios';
 import DOMPurify from 'dompurify';
 import toast from 'react-hot-toast';
 import CopyButton from '../components/CopyButton';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 export default function ViewPaste() {
   const [username, setUsername] = useState('');
@@ -73,7 +74,7 @@ export default function ViewPaste() {
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-1">NoLogin</h1>
+            <h1 className="text-3xl font-bold text-white mb-1 flex items-center gap-3"><img src={quickpasteLogo} alt="QuickPaste" className="w-8 h-8" />QuickPaste</h1>
             <p className="text-gray-500 text-sm">View a shared paste</p>
           </div>
           <Link

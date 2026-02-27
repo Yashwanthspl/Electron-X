@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useDropzone } from 'react-dropzone';
+import quickpasteLogo from '../assets/quickpaste-logo.svg';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -7,7 +8,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import CopyButton from '../components/CopyButton';
 import formatFileSize from '../utils/formatFileSize';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 const BLOCKED_EXTENSIONS = ['.exe', '.bat', '.sh', '.cmd', '.msi', '.ps1', '.php'];
 
@@ -178,7 +179,7 @@ export default function UploadPage() {
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-1">NoLogin</h1>
+            <h1 className="text-3xl font-bold text-white mb-1 flex items-center gap-3"><img src={quickpasteLogo} alt="QuickPaste" className="w-8 h-8" />QuickPaste</h1>
             <p className="text-gray-500 text-sm">Upload & share files — no account needed.</p>
           </div>
           <Link to="/" className="text-sm text-gray-500 hover:text-white transition-colors">

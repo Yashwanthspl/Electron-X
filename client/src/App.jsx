@@ -28,6 +28,7 @@ function App() {
       {!isRawPage && <Navbar />}
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/upload" element={<HomePage />} />
         <Route path="/view" element={<ViewPaste />} />
         <Route path="/upload" element={<UploadPage />} />
         <Route path="/view-file" element={<ViewFile />} />

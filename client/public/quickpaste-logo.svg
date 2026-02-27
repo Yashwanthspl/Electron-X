@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded background -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)" opacity="0.15" stroke="url(#glow)" stroke-width="2"/>
+  <!-- Clipboard body -->
+  <rect x="16" y="18" width="24" height="30" rx="3" stroke="url(#glow)" stroke-width="2.5" fill="none"/>
+  <!-- Clipboard clip -->
+  <rect x="24" y="14" width="8" height="6" rx="2" stroke="url(#glow)" stroke-width="2" fill="#0ea5e9" opacity="0.3"/>
+  <!-- Text lines on clipboard -->
+  <line x1="21" y1="28" x2="35" y2="28" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  <line x1="21" y1="34" x2="31" y2="34" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  <!-- Arrow 1 (top) pointing right -->
+  <line x1="38" y1="26" x2="52" y2="26" stroke="url(#glow)" stroke-width="2.5" stroke-linecap="round"/>
+  <polyline points="48,22 52,26 48,30" stroke="url(#glow)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Arrow 2 (bottom) pointing right -->
+  <line x1="38" y1="38" x2="52" y2="38" stroke="url(#glow)" stroke-width="2.5" stroke-linecap="round"/>
+  <polyline points="48,34 52,38 48,42" stroke="url(#glow)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Down arrow into clipboard -->
+  <line x1="28" y1="14" x2="28" y2="24" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+  <polyline points="25,21 28,24 31,21" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

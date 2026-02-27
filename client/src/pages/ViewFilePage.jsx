@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import quickpasteLogo from '../assets/quickpaste-logo.svg';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import CopyButton from '../components/CopyButton';
+import CountdownTimer from '../components/CountdownTimer';
 import formatFileSize from '../utils/formatFileSize';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 export default function ViewFilePage() {
   const { slug } = useParams();
@@ -223,7 +225,7 @@ export default function ViewFilePage() {
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-1">NoLogin</h1>
+            <h1 className="text-3xl font-bold text-white mb-1 flex items-center gap-3"><img src={quickpasteLogo} alt="QuickPaste" className="w-8 h-8" />QuickPaste</h1>
             <p className="text-gray-500 text-sm">Shared file</p>
           </div>
           <Link
@@ -239,6 +241,13 @@ export default function ViewFilePage() {
           <div className="mb-4 bg-red-900/20 border border-red-700 text-red-400 rounded-lg px-4 py-3 text-sm flex items-center gap-2">
             <span>🔥</span>
             <span>This is a burn-after-read file. It will be destroyed after the first download.</span>
+          </div>
+        )}
+
+        {/* Countdown Timer */}
+        {file.expiresAt && (
+          <div className="mb-4 bg-gray-900 border border-gray-700 rounded-xl px-5 py-3">
+            <CountdownTimer expiresAt={file.expiresAt} />
           </div>
         )}
 

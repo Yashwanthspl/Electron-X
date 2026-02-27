@@ -4,9 +4,12 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 
+// Initialize Firebase (analytics, etc.)
+import './utils/firebase.js'
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter basename="/Electron-X">
+    <BrowserRouter>
       <App />
     </BrowserRouter>
   </StrictMode>,

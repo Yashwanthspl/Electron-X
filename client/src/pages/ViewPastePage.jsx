@@ -1,12 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import quickpasteLogo from '../assets/quickpaste-logo.svg';
 import axios from 'axios';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js';
 import 'highlight.js/styles/github-dark.css';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import CopyButton from '../components/CopyButton';
+import CountdownTimer from '../components/CountdownTimer';
+import { isEncrypted, decryptContent, importKey, getKeyFromHash } from '../utils/encryption';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 export default function ViewPastePage() {
   const { slug } = useParams();
@@ -19,6 +24,10 @@ export default function ViewPastePage() {
   const [password, setPassword] = useState('');
   const [pwLoading, setPwLoading] = useState(false);
   const [pwError, setPwError] = useState('');
+  const [decryptedContent, setDecryptedContent] = useState(null);
+  const [encryptionError, setEncryptionError] = useState(false);
+  const [detectedLanguage, setDetectedLanguage] = useState(null);
+  const [showMarkdown, setShowMarkdown] = useState(false);
 
   const fetchPaste = async (pwd) => {
     try {
@@ -61,12 +70,56 @@ export default function ViewPastePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
-  // Apply syntax highlighting after paste loads
+  // Handle E2E decryption
   useEffect(() => {
-    if (paste?.content && codeRef.current) {
-      hljs.highlightElement(codeRef.current);
+    if (!paste?.content) return;
+    if (!isEncrypted(paste.content)) {
+      setDecryptedContent(null);
+      return;
     }
+
+    const keyStr = getKeyFromHash();
+    if (!keyStr) {
+      setEncryptionError(true);
+      return;
+    }
+
+    (async () => {
+      try {
+        const key = await importKey(keyStr);
+        const plaintext = await decryptContent(paste.content, key);
+        setDecryptedContent(plaintext);
+        setEncryptionError(false);
+      } catch {
+        setEncryptionError(true);
+      }
+    })();
   }, [paste]);
+
+  // Apply syntax highlighting with auto-detection after paste loads
+  useEffect(() => {
+    const displayContent = decryptedContent ?? paste?.content;
+    if (!displayContent || !codeRef.current || showMarkdown) return;
+    if (isEncrypted(displayContent)) return; // don't highlight encrypted blob
+
+    const lang = paste?.language || 'plaintext';
+    if (lang === 'plaintext' || lang === '' || lang === 'auto') {
+      // Auto-detect syntax
+      try {
+        const result = hljs.highlightAuto(displayContent);
+        if (result.language && result.relevance > 5) {
+          setDetectedLanguage(result.language);
+          codeRef.current.innerHTML = result.value;
+          return;
+        }
+      } catch {
+        // fallback to plain highlight
+      }
+    }
+    // Standard highlight
+    codeRef.current.removeAttribute('data-highlighted');
+    hljs.highlightElement(codeRef.current);
+  }, [paste, decryptedContent, showMarkdown]);
 
   const handlePasswordSubmit = () => {
     if (!password.trim()) {
@@ -189,6 +242,10 @@ export default function ViewPastePage() {
     );
   }
 
+  // Get the content to display
+  const contentIsEncrypted = paste && isEncrypted(paste.content);
+  const displayContent = contentIsEncrypted ? decryptedContent : paste?.content;
+
   // Paste display
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 pt-16">
@@ -196,7 +253,7 @@ export default function ViewPastePage() {
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-1">NoLogin</h1>
+            <h1 className="text-3xl font-bold text-white mb-1 flex items-center gap-3"><img src={quickpasteLogo} alt="QuickPaste" className="w-8 h-8" />QuickPaste</h1>
             <p className="text-gray-500 text-sm">Viewing paste</p>
           </div>
           <Link
@@ -215,11 +272,42 @@ export default function ViewPastePage() {
           </div>
         )}
 
+        {/* Encryption badge */}
+        {contentIsEncrypted && !encryptionError && decryptedContent && (
+          <div className="mb-4 bg-green-900/20 border border-green-700 text-green-400 rounded-lg px-4 py-3 text-sm flex items-center gap-2">
+            <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>This paste was end-to-end encrypted. Decrypted successfully in your browser.</span>
+          </div>
+        )}
+
+        {/* Encryption key missing */}
+        {contentIsEncrypted && encryptionError && (
+          <div className="mb-4 bg-yellow-900/20 border border-yellow-700 text-yellow-400 rounded-lg px-4 py-3 text-sm flex items-center gap-2">
+            <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span>This paste is encrypted. The decryption key is missing from the URL. Ask the sender for the full share link.</span>
+          </div>
+        )}
+
+        {/* Countdown Timer */}
+        {paste.expiresAt && (
+          <div className="mb-4 bg-gray-900 border border-gray-700 rounded-xl px-5 py-3">
+            <CountdownTimer expiresAt={paste.expiresAt} />
+          </div>
+        )}
+
         {/* Metadata bar */}
         <div className="bg-gray-900 border border-gray-700 rounded-xl px-5 py-3 mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
           <span className="text-gray-400">
             <span className="text-gray-600">Language:</span>{' '}
-            <span className="text-blue-400">{paste.language || 'plaintext'}</span>
+            <span className="text-blue-400">
+              {detectedLanguage
+                ? `${detectedLanguage} (auto-detected)`
+                : paste.language || 'plaintext'}
+            </span>
           </span>
           <span className="text-gray-400">
             <span className="text-gray-600">Created:</span>{' '}
@@ -235,30 +323,64 @@ export default function ViewPastePage() {
             <span className="text-gray-600">Views:</span>{' '}
             {paste.viewCount}
           </span>
+          {contentIsEncrypted && (
+            <span className="text-green-400 flex items-center gap-1">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              E2E Encrypted
+            </span>
+          )}
         </div>
 
         {/* Content block */}
-        <div className="relative">
-          <pre className="bg-gray-900 border border-gray-700 rounded-xl p-4 overflow-x-auto">
-            <code
-              ref={codeRef}
-              className={`language-${paste.language || 'plaintext'} !bg-transparent`}
-            >
-              {DOMPurify.sanitize(paste.content || '')}
-            </code>
-          </pre>
-          {paste.content && (
-            <div className="absolute top-3 right-3 flex items-center gap-2">
-              <Link
-                to={`/raw/${paste.slug}`}
-                className="px-3 py-1.5 bg-gray-800 border border-gray-600 rounded-lg text-xs text-gray-400 hover:text-white hover:border-gray-500 transition-colors"
-              >
-                Raw
-              </Link>
-              <CopyButton text={paste.content} />
-            </div>
-          )}
-        </div>
+        {contentIsEncrypted && encryptionError ? (
+          <div className="bg-gray-900 border border-gray-700 rounded-xl p-8 text-center">
+            <span className="text-5xl block mb-4">🔐</span>
+            <h2 className="text-xl font-bold text-white mb-2">Encrypted Content</h2>
+            <p className="text-gray-500 mb-4">This paste is encrypted and cannot be displayed without the decryption key.</p>
+            <p className="text-gray-600 text-sm">The key should be included in the share URL after the # symbol.</p>
+          </div>
+        ) : (
+          <div className="relative">
+            {/* Markdown toggle */}
+            {displayContent && (
+              <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+                <button onClick={() => setShowMarkdown(!showMarkdown)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                    showMarkdown ? 'bg-purple-600 text-white' : 'bg-gray-800 border border-gray-600 text-gray-400 hover:text-white hover:border-gray-500'
+                  }`}
+                >
+                  {showMarkdown ? 'Code' : 'Rendered'}
+                </button>
+                {!showMarkdown && (
+                  <Link
+                    to={`/raw/${paste.slug}`}
+                    className="px-3 py-1.5 bg-gray-800 border border-gray-600 rounded-lg text-xs text-gray-400 hover:text-white hover:border-gray-500 transition-colors"
+                  >
+                    Raw
+                  </Link>
+                )}
+                <CopyButton text={displayContent} />
+              </div>
+            )}
+
+            {showMarkdown ? (
+              <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 pt-12 overflow-auto prose prose-invert prose-sm max-w-none min-h-[200px]">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{displayContent || ''}</ReactMarkdown>
+              </div>
+            ) : (
+              <pre className="bg-gray-900 border border-gray-700 rounded-xl p-4 pt-12 overflow-x-auto">
+                <code
+                  ref={codeRef}
+                  className={`language-${detectedLanguage || paste.language || 'plaintext'} !bg-transparent`}
+                >
+                  {DOMPurify.sanitize(displayContent || '')}
+                </code>
+              </pre>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

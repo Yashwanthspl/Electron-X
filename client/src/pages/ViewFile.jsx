@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import quickpasteLogo from '../assets/quickpaste-logo.svg';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import CopyButton from '../components/CopyButton';
 import formatFileSize from '../utils/formatFileSize';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 export default function ViewFile() {
   const [username, setUsername] = useState('');
@@ -104,7 +105,7 @@ export default function ViewFile() {
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-1">NoLogin</h1>
+            <h1 className="text-3xl font-bold text-white mb-1 flex items-center gap-3"><img src={quickpasteLogo} alt="QuickPaste" className="w-8 h-8" />QuickPaste</h1>
             <p className="text-gray-500 text-sm">View a shared file</p>
           </div>
           <Link to="/upload" className="text-sm text-gray-500 hover:text-white transition-colors">
